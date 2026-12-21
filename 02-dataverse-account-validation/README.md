@@ -29,3 +29,8 @@ An automated Microsoft Power Automate cloud flow that ensures data quality in th
 
 ## Flow Overview (Screenshots)
 *(Πρόσθεσε εδώ τα 3 screenshots του flow αφού πρώτα ελέγξεις ότι δεν φαίνονται emails)*
+
+## Flow Overview
+<img width="317" height="299" alt="image" src="https://github.com/user-attachments/assets/33a29ed5-78ba-45a9-af04-affc9cb3c3d2" />
+<img width="278" height="395" alt="image" src="https://github.com/user-attachments/assets/6ec76f00-f4d7-4bcb-86cc-932e34ac214e" />
+<img width="340" height="374" alt="image" src="https://github.com/user-attachments/assets/28180352-50b3-4289-8924-d8cfec079e07" />

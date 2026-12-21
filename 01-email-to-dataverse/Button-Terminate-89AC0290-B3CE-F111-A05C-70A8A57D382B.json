@@ -1,0 +1,285 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "mel_sharedoffice365_4c598"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "mel_sharedcommondataserviceforapps_1d5f5"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_office365_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "mel_sharedoffice365_eb839"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_new_email_arrives_(V3)": {
+          "splitOn": "@triggerOutputs()?['body/value']",
+          "metadata": {
+            "operationMetadataId": "19385ef4-2861-4199-b889-0880b448bb9b"
+          },
+          "type": "OpenApiConnectionNotification",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_office365_1",
+              "operationId": "OnNewEmailV3",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+            },
+            "parameters": {
+              "folderPath": "Inbox",
+              "to": "user@example.com",
+              "from": "user@example.com",
+              "includeAttachments": true,
+              "importance": "Any",
+              "fetchOnlyWithAttachment": false
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Compose": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "22899716-eec3-4cbf-adcc-b3363b01469e"
+          },
+          "type": "Compose",
+          "inputs": "@triggerOutputs()?['body/subject']"
+        },
+        "Apply_to_each": {
+          "foreach": "@triggerOutputs()?['body/attachments']",
+          "actions": {
+            "Condition": {
+              "actions": {
+                "Get_Attachment_(V2)": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "46205456-c05e-41f7-86f6-80a9cd6821a7"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365",
+                      "operationId": "GetAttachment_V2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "messageId": "@triggerOutputs()?['body/id']",
+                      "attachmentId": "@items('Apply_to_each')?['id']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Upload_a_file_or_an_image": {
+                  "runAfter": {
+                    "String_Content_Bytes": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "91d32a89-b7aa-475f-aab1-da72fa9c56a4"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateEntityFileImageFieldContent",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "emails",
+                      "recordId": "@outputs('Add_a_new_row')?['body/activityid']",
+                      "fileImageFieldName": "mel_emailattachments",
+                      "item": "@outputs('Get_Attachment_(V2)')?['body/contentBytes']",
+                      "x-ms-file-name": "@outputs('Get_Attachment_(V2)')?['body/name']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Add_Attachments": {
+                  "runAfter": {
+                    "Upload_a_file_or_an_image": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "f8cb9450-c7db-4095-bf4a-a48b9dd50167"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "activitymimeattachments",
+                      "item/attachmentid@odata.bind": "@''",
+                      "item/objecttypecode": "email",
+                      "item/objectid_email@odata.bind": "/emails/@{outputs('Activity_id_from_add_a_new_row')}",
+                      "item/body": "@outputs('String_Content_Bytes')",
+                      "item/filename": "@outputs('Get_Attachment_(V2)')?['body/name']",
+                      "item/mimetype": "@outputs('Get_Attachment_(V2)')?['body/contentType']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "String_Content_Bytes": {
+                  "runAfter": {
+                    "Get_Attachment_(V2)": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "2e4c358a-b3c2-440c-b573-50b3f1db6470"
+                  },
+                  "type": "Compose",
+                  "inputs": "@string(outputs('Get_Attachment_(V2)')?['body/contentBytes'])"
+                }
+              },
+              "runAfter": {},
+              "expression": {
+                "endsWith": [
+                  "@items('Apply_to_each')?['name']",
+                  ".pdf"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "816cc818-2e10-45a4-92eb-515601d18285"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "Activity_id_from_add_a_new_row": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "696d0374-a274-4bfc-97f4-2f53a8601a4e"
+          },
+          "type": "Foreach"
+        },
+        "List_rows": {
+          "runAfter": {
+            "Compose": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ea475040-e68d-4636-9aa0-f43255a718db"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "accounts",
+              "$select": "accountid",
+              "$filter": "emailaddress1 eq '@{triggerOutputs()?['body/from']}'",
+              "$top": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Compose_-_Account_ID": {
+          "runAfter": {
+            "List_rows": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "24b8082f-cdbe-4e85-8b85-11ed9decdf67"
+          },
+          "type": "Compose",
+          "inputs": "@first(outputs('List_rows')?['body/value'])?['accountid']"
+        },
+        "Add_a_new_row": {
+          "runAfter": {
+            "Compose_-_Account_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f5809731-09f7-4ce7-b634-e2cc4e1cfe81"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "CreateRecord",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "emails",
+              "item/activitypointer_activity_parties": [
+                {
+                  "participationtypemask": 2,
+                  "partyid@odata.bind": "accounts(@{outputs('Compose_-_Account_ID')})"
+                },
+                {
+                  "participationtypemask": 1,
+                  "partyid@odata.bind": "accounts(@{outputs('Compose_-_Account_ID')})"
+                }
+              ],
+              "item/description": "@triggerOutputs()?['body/bodyPreview']",
+              "item/mel_recipienteasyemail": "@triggerOutputs()?['body/toRecipients']",
+              "item/mel_SenderAccount_Email@odata.bind": "accounts(@{outputs('Compose_-_Account_ID')})",
+              "item/mel_sendereasyemail": "@triggerOutputs()?['body/from']",
+              "item/subject": "@triggerOutputs()?['body/subject']"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Activity_id_from_add_a_new_row": {
+          "runAfter": {
+            "Add_a_new_row": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f14b8f67-5cff-4e9c-88b9-d6a30dd84009"
+          },
+          "type": "Compose",
+          "inputs": "@body('Add_a_new_row')?['activityid']"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

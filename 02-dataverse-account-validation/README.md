@@ -29,8 +29,8 @@ An automated Microsoft Power Automate cloud flow that ensures data quality in th
 
 
 ## Flow Overview
-<img width="317" height="299" alt="image" src="https://github.com/user-attachments/assets/33a29ed5-78ba-45a9-af04-affc9cb3c3d2" />
+<img width="500"  alt="image1" src="https://github.com/user-attachments/assets/33a29ed5-78ba-45a9-af04-affc9cb3c3d2" /><br>
 
-<img width="278" height="395" alt="image" src="https://github.com/user-attachments/assets/6ec76f00-f4d7-4bcb-86cc-932e34ac214e" />
+<img width="500"  alt="image2" src="https://github.com/user-attachments/assets/6ec76f00-f4d7-4bcb-86cc-932e34ac214e" />
 
-<img width="340" height="374" alt="image" src="https://github.com/user-attachments/assets/28180352-50b3-4289-8924-d8cfec079e07" />
+<img width="500"  alt="image3" src="https://github.com/user-attachments/assets/28180352-50b3-4289-8924-d8cfec079e07" />

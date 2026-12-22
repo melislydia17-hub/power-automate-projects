@@ -1,0 +1,183 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "mel_sharedcommondataserviceforapps_1d5f5"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "mel_sharedsharepointonline_74c06"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_file_is_created_or_modified_(properties_only)": {
+          "recurrence": {
+            "interval": 5,
+            "frequency": "Minute"
+          },
+          "evaluatedRecurrence": {
+            "frequency": "Minute",
+            "interval": 5
+          },
+          "splitOn": "@triggerOutputs()?['body/value']",
+          "metadata": {
+            "operationMetadataId": "971c3194-8bdf-4bc3-811f-9c26205e6078"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetOnUpdatedFileItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "https://contoso.sharepoint.com/sites/ShTesting",
+              "table": "228a7044-1d02-455c-8ee5-8bd1e9526352",
+              "folderPath": "/SyncProject"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "conditions": [
+            {
+              "expression": "@not(empty(triggerBody()?['FileKey']))"
+            }
+          ]
+        }
+      },
+      "actions": {
+        "List_rows": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "50f0561e-b802-4ee6-9649-6dcf4713f993"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "mel_dataversetables",
+              "$filter": "@concat(\r\n    'mel_filekey eq ''',\r\n    triggerBody()?['FileKey'],\r\n    ''''\r\n)",
+              "$top": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Found_in_DataverseTable": {
+          "actions": {
+            "Needs_Update": {
+              "actions": {
+                "Update_a_row": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "f3bf7fee-f71e-4568-a4e1-00cd985ad9de"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "mel_dataversetables",
+                      "recordId": "@first(body('List_rows')?['value'])?['mel_dataversetableid']",
+                      "item/mel_syncprojecturl": "@triggerBody()?['{Link}']",
+                      "item/mel_syncstatus": 862120000
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Compose-ErrorFeedBack": {
+                  "runAfter": {
+                    "Update_a_row": [
+                      "TimedOut",
+                      "Failed"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d378cb63-02d9-4d70-8612-fcf76da3dccb"
+                  },
+                  "type": "Compose",
+                  "inputs": "@concat(\r\n    'Flow: Flow2_SyncProjectURL | FileKey: ',\r\n    string(triggerBody()?['FileKey']),\r\n    ' | Failed action: Update a row | Error: ',\r\n    coalesce(\r\n        outputs('Update_a_row')?['body']?['error']?['message'],\r\n        outputs('Update_a_row')?['body']?['message'],\r\n        'Unknown Dataverse error'\r\n    )\r\n)"
+                }
+              },
+              "runAfter": {},
+              "expression": {
+                "or": [
+                  {
+                    "not": {
+                      "equals": [
+                        "@first(body('List_rows')?['value'])?['mel_syncprojecturl']",
+                        "@triggerBody()?['{Link}']"
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "equals": [
+                        "@first(body('List_rows')?['value'])?['mel_syncstatus']",
+                        862120000
+                      ]
+                    }
+                  }
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2de13602-809b-4c3b-aa67-2d41cd6e343a"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "List_rows": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "and": [
+              {
+                "greater": [
+                  "@length(outputs('List_rows')?['body/value'])",
+                  0
+                ]
+              }
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7d905424-fec6-4e50-85d6-717ccc13d80f"
+          },
+          "type": "If"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

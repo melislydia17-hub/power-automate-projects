@@ -1,0 +1,496 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "api": {
+          "name": "shared_sharepointonline"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "mel_sharedsharepointonline_74c06"
+        },
+        "runtimeSource": "invoker"
+      },
+      "shared_webcontents": {
+        "api": {
+          "name": "shared_webcontents"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "mel_sharedwebcontents_3aa2f"
+        },
+        "runtimeSource": "invoker"
+      },
+      "shared_commondataserviceforapps": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "mel_sharedcommondataserviceforapps_1d5f5"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "title": "Since",
+                  "type": "string",
+                  "format": "date",
+                  "x-ms-dynamically-added": true,
+                  "description": "2026-12-15",
+                  "x-ms-content-hint": "DATE"
+                }
+              },
+              "required": [
+                "date"
+              ]
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "0fe25ab5-77dd-4a68-a65c-6b802144a42b"
+          }
+        }
+      },
+      "actions": {
+        "Get_files_(properties_only)": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "dataset": "https://contoso.sharepoint.com/sites/ShTesting",
+              "table": "e542ed67-4607-4d37-b408-f0aa02ce36d7",
+              "$filter": "Modified gt '@{convertToUtc(triggerBody()?['date'], 'GTB Standard Time', 'yyyy-MM-ddTHH:mm:ssZ')}'",
+              "$top": 1000,
+              "folderPath": "/Shared Documents/MallsImport"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "operationId": "GetFileItems",
+              "connectionName": "shared_sharepointonline"
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "70f97b6e-bc25-44ce-84b6-201e4ff72f45"
+          }
+        },
+        "Apply_to_each": {
+          "type": "Foreach",
+          "foreach": "@outputs('Get_files_(properties_only)')?['body/value']",
+          "actions": {
+            "Compose-Destination_Path": {
+              "type": "Compose",
+              "inputs": "@concat('SyncProject/',formatDateTime(items('Apply_to_each')?['Created'],'yyyy-MM-dd'),'/',items('Apply_to_each')?['{FileNameWithExtension}'])",
+              "runAfter": {
+                "Set_variable": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "42470f91-6f36-41cc-9826-508a5c292bbb"
+              }
+            },
+            "Compose-TestFile": {
+              "type": "Compose",
+              "inputs": "name:@{items('Apply_to_each')?['{Name}']}\nitem:@{items('Apply_to_each')}",
+              "runAfter": {
+                "Compose-Destination_Path": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "f30804c4-5684-49a9-b79b-d321166ebb74"
+              }
+            },
+            "Compose-FileType": {
+              "type": "Compose",
+              "inputs": "@if(greater(lastIndexOf(items('Apply_to_each')?['{FilenameWithExtension}'], '.'), 0),last(split(items('Apply_to_each')?['{FilenameWithExtension}'], '.')),'')",
+              "runAfter": {
+                "Compose-TestFile": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "410f07f6-c47f-4049-9010-51443d59f2c8"
+              }
+            },
+            "Invoke_an_HTTP_request": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "request/method": "PATCH",
+                  "request/url": "/api/data/v9.2/mel_dataversetables(mel_filekey='@{items('Apply_to_each')?['ID']}')?$select=mel_filekey,mel_sourcefileurl,mel_folder,mel_filetype,mel_filenamewithoutextension,mel_sourcecreateddate,createdon,mel_name,mel_dataversetableid,mel_sourcemodifiedby",
+                  "request/headers": {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "Prefer": "return=representation"
+                  },
+                  "request/body": "{\"mel_name\":\"@{items('Apply_to_each')?['{FilenameWithExtension}']}\",\n\"mel_filenamewithoutextension\":\"@{items('Apply_to_each')?['{Name}']}\",\n\"mel_filetype\":\"@{outputs('Compose-FileType')}\",\n\"mel_folder\":\"@{items('Apply_to_each')?['{Path}']}\",\n\"mel_destinationpath\":\"@{outputs('Compose-Destination_Path')}\",\n\"mel_sourcecreateddate\":\"@{items('Apply_to_each')?['Created']}\",\n\"mel_sourcemodifiedby\":\"@{items('Apply_to_each')?['Editor/DisplayName']}\",\n\"mel_sourcemodifieddate\":\"@{items('Apply_to_each')?['Modified']}\",\n\"mel_sourcefileurl\":\"@{items('Apply_to_each')?['{Link}']}\"}\n"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_webcontents",
+                  "operationId": "InvokeHttp",
+                  "connectionName": "shared_webcontents"
+                }
+              },
+              "runAfter": {
+                "Compose-FileType": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "370c6de0-697c-4ad3-9a60-5671741f60b1"
+              }
+            },
+            "Get_file_content": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "dataset": "https://contoso.sharepoint.com/sites/ShTesting",
+                  "id": "@items('Apply_to_each')?['{Identifier}']",
+                  "inferContentType": true
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                  "operationId": "GetFileContent",
+                  "connectionName": "shared_sharepointonline"
+                }
+              },
+              "runAfter": {
+                "Invoke_an_HTTP_request": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "%252fShared%2bDocuments%252fMallsImport%252fDailySalesByCit01122023.xls": "/Shared Documents/MallsImport/DailySalesByCit01122023.xls",
+                "%252fShared%2bDocuments%252fMallsImport%252fDailySalesByCity19052026070618.docx": "/Shared Documents/MallsImport/DailySalesByCity19052026070618.docx",
+                "operationMetadataId": "edc5a3d7-f91b-4040-b93c-62b9f8dac80e"
+              }
+            },
+            "Get_files_(properties_only)_-SyncProject": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "dataset": "https://contoso.sharepoint.com/sites/ShTesting",
+                  "table": "228a7044-1d02-455c-8ee5-8bd1e9526352",
+                  "$filter": "@concat(\r\n    'FileKey eq ''',\r\n    string(items('Apply_to_each')?['ID']),\r\n    '''')",
+                  "$top": 1,
+                  "viewScopeOption": "RecursiveAll"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                  "operationId": "GetFileItems",
+                  "connectionName": "shared_sharepointonline"
+                }
+              },
+              "runAfter": {
+                "Get_file_content": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "79ccdf31-76ff-4d21-adb3-9ad8467e9417"
+              }
+            },
+            "CREATE_OR_UPDATE": {
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "greater": [
+                      "@length(body('Get_files_(properties_only)_-SyncProject')?['value'])",
+                      0
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Update_file": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "dataset": "https://contoso.sharepoint.com/sites/ShTesting",
+                      "id": "@item()?['{Identifier}']",
+                      "body": "@body('Get_file_content')"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                      "operationId": "UpdateFile",
+                      "connectionName": "shared_sharepointonline"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "6f576137-f22a-4ab6-bdf5-65546468097c"
+                  }
+                },
+                "Update_file_properties": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "dataset": "https://contoso.sharepoint.com/sites/ShTesting",
+                      "table": "228a7044-1d02-455c-8ee5-8bd1e9526352",
+                      "id": "@first(outputs('Get_files_(properties_only)_-SyncProject')?['body/value'])?['ID']",
+                      "item/FileKey": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_filekey']",
+                      "item/SourceFileUrl": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_sourcefileurl']",
+                      "item/Folder": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_folder']",
+                      "item/FileType": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_filetype']",
+                      "item/FileNameWithoutExtension": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_filenamewithoutextension']",
+                      "item/CreatedDate": "@outputs('Invoke_an_HTTP_request')?['body']?['createdon']",
+                      "item/SourceCreatedDate": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_sourcecreateddate']",
+                      "item/SourceModifiedBy": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_sourcemodifiedby']"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                      "operationId": "PatchFileItem",
+                      "connectionName": "shared_sharepointonline"
+                    }
+                  },
+                  "runAfter": {
+                    "Update_file": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "17e3d94f-0fb9-47e8-bce0-7c791aca670a"
+                  }
+                },
+                "Set_variable_1": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "SyncFailed",
+                    "value": true
+                  },
+                  "runAfter": {
+                    "Update_file": [
+                      "TimedOut",
+                      "Failed",
+                      "Succeeded"
+                    ],
+                    "Update_file_properties": [
+                      "TimedOut",
+                      "Failed",
+                      "Skipped"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "0e177c24-fd19-4278-8835-53e2eb6a9a20"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Create_file": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "parameters": {
+                        "dataset": "https://contoso.sharepoint.com/sites/ShTesting",
+                        "folderPath": "@concat(\r\n    '/SyncProject/',\r\n    formatDateTime(\r\n       outputs('Invoke_an_HTTP_request')?['body']?['mel_sourcecreateddate'],\r\n        'yyyy-MM-dd'\r\n    )\r\n)",
+                        "name": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_name']",
+                        "body": "@body('Get_file_content')"
+                      },
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                        "operationId": "CreateFile",
+                        "connectionName": "shared_sharepointonline"
+                      }
+                    },
+                    "runtimeConfiguration": {
+                      "contentTransfer": {
+                        "transferMode": "Chunked"
+                      }
+                    },
+                    "metadata": {
+                      "operationMetadataId": "4583886e-d448-4cd3-b020-314dd47f1ebb"
+                    }
+                  },
+                  "Update_file_properties_1": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "parameters": {
+                        "dataset": "https://contoso.sharepoint.com/sites/ShTesting",
+                        "table": "228a7044-1d02-455c-8ee5-8bd1e9526352",
+                        "id": "@outputs('Create_file')?['body/ItemId']",
+                        "item/FileKey": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_filekey']",
+                        "item/SourceFileUrl": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_sourcefileurl']",
+                        "item/Folder": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_folder']",
+                        "item/FileType": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_filetype']",
+                        "item/FileNameWithoutExtension": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_filenamewithoutextension']",
+                        "item/CreatedDate": "@outputs('Invoke_an_HTTP_request')?['body']?['createdon']",
+                        "item/SourceCreatedDate": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_sourcecreateddate']",
+                        "item/SourceModifiedBy": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_sourcemodifiedby']"
+                      },
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                        "operationId": "PatchFileItem",
+                        "connectionName": "shared_sharepointonline"
+                      }
+                    },
+                    "runAfter": {
+                      "Create_file": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "78278355-eb8e-48fe-9a43-ba581d2a41d2"
+                    }
+                  },
+                  "Set_variable_2": {
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "SyncFailed",
+                      "value": true
+                    },
+                    "runAfter": {
+                      "Create_file": [
+                        "Failed",
+                        "TimedOut",
+                        "Succeeded"
+                      ],
+                      "Update_file_properties_1": [
+                        "TimedOut",
+                        "Failed",
+                        "Skipped"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "f694f1a9-cba7-4718-8a3c-a64ca41e26b5"
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Get_files_(properties_only)_-SyncProject": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "2d1f1e16-8fd6-4c23-b963-057b578c7d48"
+              }
+            },
+            "Set_variable": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "SyncFailed",
+                "value": false
+              },
+              "metadata": {
+                "operationMetadataId": "32291f24-474a-4ebd-b6b8-6c52cdd74e17"
+              }
+            },
+            "Condition-SyncFailed": {
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@variables('SyncFailed')",
+                      "@true"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Update_a_row": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "mel_dataversetables",
+                      "recordId": "@outputs('Invoke_an_HTTP_request')?['body']?['mel_dataversetableid']",
+                      "item/mel_syncstatus": 862120001
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "connectionName": "shared_commondataserviceforapps"
+                    }
+                  },
+                  "runAfter": {
+                    "Compose-ErrorMessage": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "6601f216-d2d2-4ad3-9b90-c8b5b29f0fd0"
+                  }
+                },
+                "Compose-ErrorMessage": {
+                  "type": "Compose",
+                  "inputs": "@concat('Flow: SyncFromDate | FileKey: ', string(items('Apply_to_each')?['ID']), ' | Failed action: ', if(equals(outputs('Update_file')?['statusCode'], 400), 'Update file', if(not(empty(outputs('Update_file')?['body']?['message'])), 'Update file', if(not(empty(outputs('Update_file_properties')?['body']?['message'])), 'Update file properties', if(not(empty(outputs('Create_file')?['body']?['message'])), 'Create file', 'Update file properties 1')))), ' | Error: ', coalesce(outputs('Update_file')?['body']?['message'], outputs('Update_file_properties')?['body']?['message'], outputs('Create_file')?['body']?['message'], outputs('Update_file_properties_1')?['body']?['message'], 'Unknown SharePoint error'))",
+                  "metadata": {
+                    "operationMetadataId": "03966474-73e7-4a94-9464-6a1b33462b10"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "CREATE_OR_UPDATE": [
+                  "Succeeded",
+                  "TimedOut",
+                  "Failed",
+                  "Skipped"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "d262eeab-3ea8-4063-994e-1bf4b22ed790"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable": [
+              "Succeeded"
+            ]
+          },
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 1
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "9235470b-7669-478f-adb0-fc9f31d33790"
+          }
+        },
+        "Initialize_variable": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "SyncFailed",
+                "type": "boolean",
+                "value": false
+              }
+            ]
+          },
+          "runAfter": {
+            "Get_files_(properties_only)": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ed69d4ba-ee84-4a90-9ead-86958e9ced8b"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

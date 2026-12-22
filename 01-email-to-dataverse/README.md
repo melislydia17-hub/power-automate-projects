@@ -18,11 +18,10 @@ An automated Microsoft Power Automate cloud flow that monitors incoming emails i
 * **Microsoft Dataverse** (`Accounts`, `Email Messages`, `Attachments`)
 * **Office 365 Outlook Connector**
 
+
 ## Flow Overview
-*(Ανεβάστε εδώ τα 2 screenshots)*
-## Flow Overview
-<img width="377" height="412" alt="image" src="https://github.com/user-attachments/assets/cbc75947-ef78-40dd-a81c-8b51b66e5d6c" />
-<img width="367" height="382" alt="image" src="https://github.com/user-attachments/assets/0fb633df-e1da-4fea-a26e-dff0f2d77784" />
-<img width="562" height="415" alt="image" src="https://github.com/user-attachments/assets/4cf18e0c-d48b-4399-9cc6-4fff7afc22ed" />
-<img width="422" height="418" alt="image" src="https://github.com/user-attachments/assets/5485701e-1af9-4faa-b62f-047c52dd29ae" />
+<img width="500"  alt="image1" src="https://github.com/user-attachments/assets/cbc75947-ef78-40dd-a81c-8b51b66e5d6c" /><br>
+<img width="500"  alt="image2" src="https://github.com/user-attachments/assets/0fb633df-e1da-4fea-a26e-dff0f2d77784" /><br>
+<img width="500"  alt="image3" src="https://github.com/user-attachments/assets/4cf18e0c-d48b-4399-9cc6-4fff7afc22ed" /><br>
+<img width="500"  alt="image4" src="https://github.com/user-attachments/assets/5485701e-1af9-4faa-b62f-047c52dd29ae" /><br>
 

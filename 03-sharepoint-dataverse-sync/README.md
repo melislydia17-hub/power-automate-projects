@@ -29,6 +29,8 @@ An enterprise-style Power Automate solution consisting of **two coordinated Clou
 * **Connectors:** SharePoint, Microsoft Dataverse, HTTP with Microsoft Entra ID (preauthorized)
 
 ## Flow Diagrams
+
+### Flow 1: `SyncFromDate` (Documents → Dataverse → SyncProject)
 <img width="700" alt="Part 1" src="https://github.com/user-attachments/assets/9ad4e192-8197-408f-ba5f-982970e23eef" /><br>
 
 <img width="700" alt="Part 2" src="https://github.com/user-attachments/assets/129f1139-c324-41f7-bcab-652b44616cdb" />
@@ -38,6 +40,8 @@ An enterprise-style Power Automate solution consisting of **two coordinated Clou
 <img width="700" alt="Part 4" src="https://github.com/user-attachments/assets/39e4950c-a932-4e45-b135-c30d1dd6453e" />
 
 <img width="700" alt="Part 5" src="https://github.com/user-attachments/assets/ce949d3c-e365-4d1f-a32a-783d0d8ac19d" />
+
+### Flow 2: `UrlSync` (SyncProject → Dataverse)
 
 <img width="700" alt="flow2.1" src="https://github.com/user-attachments/assets/e42fce73-fe54-467a-bb19-11a445087c93" />
 

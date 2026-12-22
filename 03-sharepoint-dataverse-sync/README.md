@@ -29,15 +29,16 @@ An enterprise-style Power Automate solution consisting of **two coordinated Clou
 * **Connectors:** SharePoint, Microsoft Dataverse, HTTP with Microsoft Entra ID (preauthorized)
 
 ## Flow Diagrams
-<img width="564" height="386" alt="Στιγμιότυπο οθόνης 2026-12-21 164208" src="https://github.com/user-attachments/assets/9ad4e192-8197-408f-ba5f-982970e23eef" />
+<img width="700" alt="Part 1" src="https://github.com/user-attachments/assets/9ad4e192-8197-408f-ba5f-982970e23eef" /><br>
 
-<img width="259" height="409" alt="Στιγμιότυπο οθόνης 2026-12-21 164247" src="https://github.com/user-attachments/assets/129f1139-c324-41f7-bcab-652b44616cdb" />
+<img width="700" alt="Part 2" src="https://github.com/user-attachments/assets/129f1139-c324-41f7-bcab-652b44616cdb" />
 
-<img width="511" height="385" alt="Στιγμιότυπο οθόνης 2026-12-21 164316" src="https://github.com/user-attachments/assets/8def5306-cd47-4cc3-a245-d43b219b5eba" />
+<img width="700" alt="Part 3" src="https://github.com/user-attachments/assets/8def5306-cd47-4cc3-a245-d43b219b5eba" />
 
-<img width="531" height="389" alt="Στιγμιότυπο οθόνης 2026-12-21 164339" src="https://github.com/user-attachments/assets/39e4950c-a932-4e45-b135-c30d1dd6453e" />
+<img width="700" alt="Part 4" src="https://github.com/user-attachments/assets/39e4950c-a932-4e45-b135-c30d1dd6453e" />
 
-<img width="565" height="401" alt="Στιγμιότυπο οθόνης 2026-12-21 164402" src="https://github.com/user-attachments/assets/ce949d3c-e365-4d1f-a32a-783d0d8ac19d" />
+<img width="700" alt="Part 5" src="https://github.com/user-attachments/assets/ce949d3c-e365-4d1f-a32a-783d0d8ac19d" />
 
-<img width="343" height="325" alt="image" src="https://github.com/user-attachments/assets/e42fce73-fe54-467a-bb19-11a445087c93" />
-<img width="626" height="403" alt="image" src="https://github.com/user-attachments/assets/ccd4bc9c-aa1a-4ecf-b0e8-13012aa70ddc" />
+<img width="700" alt="flow2.1" src="https://github.com/user-attachments/assets/e42fce73-fe54-467a-bb19-11a445087c93" />
+
+<img width="700" alt="flow 2.2" src="https://github.com/user-attachments/assets/ccd4bc9c-aa1a-4ecf-b0e8-13012aa70ddc" />
